@@ -1,180 +1,221 @@
-# AI Caption Generator
+# ContentForge — AI Social Media & Content Generator
 
-A beginner-friendly terminal application built with Python and the **Google Gemini API** that generates **3 unique Instagram caption options** for any topic you enter. Choose from three writing tones—**casual**, **funny**, or **professional**—and keep generating captions in a simple loop until you type `quit`.
+**ContentForge** is a beginner-friendly Python terminal application powered by the **Google Gemini API**. It helps creators, students, and developers quickly generate **Instagram captions**, **tweets**, and **blog post outlines** from any topic—complete with tone control, custom regeneration, and persistent local history.
+
+---
+
+## Project Overview & Purpose
+
+Writing fresh, engaging content across multiple platforms takes time. Built across **Week 1** (core Gemini caption generator) and **Week 2** (multi-format content engine with history and regeneration), **ContentForge** provides one simple command-line tool that:
+
+1. Lets you choose between **Caption**, **Tweet**, or **Blog outline** from an interactive menu.
+2. Applies a reusable **ContentForge** system prompt (`SYSTEM_PROMPT`) for warm, expressive, engaging, human-sounding writing—while keeping **Professional** captions strictly polished.
+3. Lets you **regenerate** the last output with a custom instruction (such as `"Make it shorter."`) until you are happy with it.
+4. Automatically records every generation with a **timestamp** and saves it to `history.json` so your past outputs remain available the next time you run the app.
+
+---
 
 ## Features
 
-- Generates **3 unique Instagram captions** per request using Gemini AI
-- Supports three tones: **casual**, **funny**, and **professional**
-- Interactive command-line loop so you can enter as many topics as you want
-- Clean exit with `quit` (or `Ctrl+C`)
-- Secure API key loading via `.env` and `python-dotenv` (keys are never hardcoded or printed)
-- Beginner-friendly error handling for:
-  - Missing or placeholder API keys
-  - Invalid or unauthorized API keys
-  - Network or connection errors
-  - API quota and rate-limit errors (`HTTP 429`)
-  - Temporary server overload (`HTTP 503`) with automatic retry (up to 3 attempts, waiting 2s then 4s)
-  - Empty topics and invalid tone choices
+- **Instagram Caption Generation (3 Variations)** — Produces 3 distinct, labeled caption variations for your topic, all strictly in the single selected tone (never mixing tones), with natural emojis and relevant hashtags.
+- **Tweet Generation (Max 280 Characters)** — Creates one catchy, ready-to-post tweet using **2 few-shot examples** inside the prompt for consistent style and formatting.
+- **Blog Outline Generation (4–6 Sections)** — Generates 1 engaging blog post title (`Title: ...`) followed by **4–6 numbered section headings**, each with a concise one-line description.
+- **Three Caption Tones** — Choose exactly one tone per caption request:
+  | Tone | Menu Choice | 3 Generated Variations |
+  | --- | --- | --- |
+  | **Casual** | `1` or `casual` | Friendly and Conversational, Relaxed and Relatable, Energetic and Engaging |
+  | **Funny** | `2` or `funny` | Witty, Playful, Humorous and Creative |
+  | **Professional** | `3` or `professional` | Informative Professional, Inspirational Professional, Business-Focused Professional |
+- **Regeneration with Custom Instructions** — After any generation, enter `y` to repeat the same request with a modified instruction (for example, `"Make it shorter."` or `"Focus on beginners."`). Every regenerated version is also saved to history.
+- **Content History with Timestamps** — View all saved generations from the main menu (`4. View history`), showing the content type, topic, optional tone/instruction, timestamp, and generated output.
+- **Persistent History (`history.json`)** — Uses the `ContentHistory` class (`history.py`) to load saved items on startup and write them back to `history.json` when exiting (including `5. Quit`, typing `quit`, or pressing `Ctrl+C`).
+- **Reliable Error Handling & Debugging** — Uses a consistent Gemini model (`gemini-3.5-flash-lite`) with a 15-second per-request timeout, automatic retries (up to 3 attempts, waiting `2s` then `4s`) for transient server errors (`HTTP 500`, `502`, `503`, `504`), safe response text extraction, real-time `[DEBUG]` status logs, and friendly messages for missing/invalid API keys, quota limits (`HTTP 429`), network errors, and empty/blocked responses.
+
+---
 
 ## Technologies Used
 
-- **Python 3.10+**
-- **Google Gemini API** (`gemini-3.8-flash`)
-- **`google-genai`** (official Google Gemini Python SDK)
-- **`python-dotenv`** (loads environment variables from `.env`)
-- **Git & GitHub** (version control and project hosting)
+- **Python 3.10+** — Core language (uses modern union type hints such as `str | None`).
+- **Google Gemini API (`gemini-3.5-flash-lite`)** — Generates captions, tweets, and blog outlines.
+- **`google-genai`** — Official Google Gemini Python SDK.
+- **`python-dotenv`** — Loads `GEMINI_API_KEY` securely from the local `.env` file.
+- **Git** — Version control and repository management.
+
+---
 
 ## Project Folder Structure
 
 ```text
 AI-Caption-Generator/
 │
-├── main.py            # Main CLI application and Gemini API logic
-├── .env               # Your local API key (ignored by Git)
-├── .env.example       # Safe example config showing required variable format
-├── .gitignore         # Keeps secrets and temporary files out of Git
-├── requirements.txt   # Python dependencies
+├── main.py            # Main CLI menu, Gemini API client, retries, and regenerate loop
+├── prompts.py         # Reusable SYSTEM_PROMPT and templates (caption, tweet, blog_outline)
+├── history.py         # ContentHistory class for in-memory and JSON history persistence
+├── history.json       # Local saved generation history (created/updated on exit)
+├── .env               # Your local API key (ignored by Git — never commit!)
+├── .env.example       # Safe placeholder template showing the required variable format
+├── .gitignore         # Keeps .env, .venv/, __pycache__/, and *.pyc out of Git
+├── requirements.txt   # Python dependencies (google-genai, python-dotenv)
 └── README.md          # Project documentation
 ```
 
-## Python Installation Requirements
+> **Note:** Local `.git/` and `__pycache__/` folders are created automatically by Git and Python.
 
-Make sure you have **Python 3.10 or newer** installed. Check your version with:
+---
 
-```bash
-python --version
-```
+## Installation Instructions
 
-If Python is not installed, download it from [python.org/downloads](https://www.python.org/downloads/). On Windows, check the **"Add Python to PATH"** box during installation.
+All commands below work in **Windows PowerShell**.
 
-## Installation Commands
+### Prerequisites
 
-1. Open a terminal inside the `AI-Caption-Generator` folder:
+- **Python 3.10 or newer** — Verify with `python --version` (download from [python.org/downloads](https://www.python.org/downloads/) if needed, checking **"Add Python to PATH"**).
+- **Git** — Verify with `git --version` (download from [git-scm.com](https://git-scm.com/downloads) if needed).
+- A free **Google account** (for Google AI Studio) and an active internet connection.
 
-```bash
-cd AI-Caption-Generator
-```
+### Setup Steps
 
-2. *(Recommended)* Create and activate a virtual environment:
+1. **Clone the repository** (replace `<your-username>` with the GitHub username hosting the repo):
 
-- **Windows (PowerShell):**
-  ```powershell
-  python -m venv .venv
-  .\.venv\Scripts\Activate.ps1
-  ```
-- **macOS / Linux:**
-  ```bash
-  python3 -m venv .venv
-  source .venv/bin/activate
-  ```
+   ```powershell
+   git clone https://github.com/<your-username>/AI-Caption-Generator.git
+   cd AI-Caption-Generator
+   ```
 
-3. Install the required packages:
+2. **Create and activate a virtual environment** *(recommended)*:
 
-```bash
-pip install -r requirements.txt
-```
+   ```powershell
+   python -m venv .venv
+   .\.venv\Scripts\Activate.ps1
+   ```
 
-## How to Obtain a Free Gemini API Key
+   > If PowerShell blocks script activation, run `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass` and activate again.
 
-1. Go to [Google AI Studio](https://aistudio.google.com/).
-2. Sign in with your Google account.
-3. Click **Get API key** (or open the API keys section in the sidebar).
-4. Click **Create API key** and copy the generated key.
-5. Keep this key private—never share it publicly or push it to GitHub.
+3. **Install dependencies:**
 
-> **Note:** On the Gemini API free tier, rate limits apply (requests per minute/day), and prompts may be reviewed to improve Google products. Avoid sending sensitive or private information.
+   ```powershell
+   pip install -r requirements.txt
+   ```
 
-## How to Configure the `.env` File
+---
 
-1. Open the `.env` file in the `AI-Caption-Generator` folder (or copy `.env.example` to `.env` if you cloned the repository from GitHub).
-2. Replace `your_api_key_here` with your real API key:
+## How to Configure the Gemini API Key Using `.env`
 
-```env
-GEMINI_API_KEY=your_actual_gemini_api_key
-```
+1. Go to [Google AI Studio](https://aistudio.google.com/) and sign in with your Google account.
+2. Click **Get API key** (or open the **API keys** section).
+3. Click **Create API key** and copy the generated key.
+4. Create your `.env` file by copying `.env.example` (if `.env` does not already exist):
 
-3. Save the file. Do **not** add quotes or extra spaces around the key.
+   ```powershell
+   Copy-Item .env.example .env
+   ```
+
+5. Open `.env` and replace the placeholder (`UR_API_NAME` from `.env.example` or `your_api_key_here`) with your real key:
+
+   ```env
+   GEMINI_API_KEY=your_actual_gemini_api_key
+   ```
+
+6. Save the file without quotes or extra spaces around `=`.
+
+> **Note:** Free-tier Gemini API keys have rate limits (requests per minute/day). You can check your usage in Google AI Studio.
+
+---
 
 ## How to Run the Application
 
-Make sure your virtual environment is activated (if you created one), then run:
+From inside the `AI-Caption-Generator` folder (with your virtual environment activated, if used), run:
 
-```bash
+```powershell
 python main.py
 ```
 
-## Example Terminal Interaction
+- On startup, ContentForge verifies that `GEMINI_API_KEY` is configured and loads any existing entries from `history.json`.
+- At any prompt, you can type `quit` (case-insensitive, extra spaces ignored) or press `Ctrl+C` to save `history.json` and exit immediately without making another API request.
 
-> *Illustrative example — actual captions returned by Gemini will vary on each run.*
+---
+
+## Example Menu and Usage
+
+> *Illustrative example — actual outputs generated by Gemini vary on every run.*
 
 ```text
 =======================================================
-   AI Social Media Caption Generator (Gemini AI)
+   ContentForge — AI Content Generator (Gemini AI)
 =======================================================
-Available tones: casual, funny, professional
-Type 'quit' at any prompt to exit.
+Type 'quit' at any prompt to save history and exit.
 
-Enter a topic (or type quit to exit): Morning coffee by the window
-Choose a tone (casual / funny / professional) [default: casual]: funny
+Main Menu:
+  1. Caption
+  2. Tweet
+  3. Blog outline
+  4. View history
+  5. Quit
+Choose an option (1-5): 1
+Enter a topic (or type quit to exit): Morning coffee ritual
 
-Generating 3 funny captions for 'Morning coffee by the window'...
+Select one tone:
+  1. Casual
+  2. Funny
+  3. Professional
+Enter your choice (1-3 or tone name, or type quit to exit): 1
 
+Generating 3 casual captions for 'Morning coffee ritual'...
+
+[DEBUG] Sending request to Gemini model 'gemini-3.5-flash-lite' (attempt 1/3, timeout: 15s)...
+[DEBUG] Response received from 'gemini-3.5-flash-lite' in 1.76s.
+[DEBUG] Extracted 695 characters of generated text.
 -------------------------------------------------------
-Topic: Morning coffee by the window | Tone: Funny
+Type: Caption | Topic: Morning coffee ritual | Tone: Casual | Model: gemini-3.5-flash-lite
 -------------------------------------------------------
-1. Staring out the window like I'm in a movie, mostly hoping my coffee unlocks my brain. ☕🎬 #MorningCoffee #CoffeeHumor #Relatable
-2. Relationship status: waiting for this cup to turn me into a functioning adult. 😂☕ #CoffeeFirst #WindowViews #MorningVibes
-3. Good morning to everyone except whoever invented 7 AM meetings before cup #2. ☀️☕ #CaffeineLife #WorkFromHome
+Caption 1 (Friendly and Conversational): Good morning, friend! ☀️ Pouring my favorite mug and taking a quiet moment before the day gets busy. How are you taking yours today? ☕️ #MorningRitual #CoffeeLovers #SlowLiving
+
+Caption 2 (Relaxed and Relatable): Me: I'm going to bed early tonight. Also me: wide awake at midnight purely excited for this exact morning cup. 🛋️☕️ Worth it. #CoffeeTime #MorningVibes #Relatable
+
+Caption 3 (Energetic and Engaging): Fuel is officially secured and I'm ready to conquer the universe (or at least fold that pile of laundry) ⚡️ Drop your favorite coffee order below! 👇☕️ #ButFirstCoffee #MorningMotivation #CoffeeGram
 -------------------------------------------------------
 
-Enter a topic (or type quit to exit): quit
+Regenerate with a modified instruction? (y/n, or type quit to exit): y
+Enter modified instruction (e.g., 'Make it shorter.'): Make it shorter.
 
+Regenerating caption for 'Morning coffee ritual' with instruction: 'Make it shorter.'...
+...
+
+Main Menu:
+  1. Caption
+  2. Tweet
+  3. Blog outline
+  4. View history
+  5. Quit
+Choose an option (1-5): 5
+
+Saved 2 item(s) to history.json.
 Thank you for using AI Caption Generator!
 ```
 
-## Common Errors and Solutions
+### Quick Guide to Menu Options
 
-| Error | Cause | Solution |
+| Option | Input | What It Does |
 | --- | --- | --- |
-| `Configuration Error: GEMINI_API_KEY is missing or still set to the placeholder value.` | `.env` still has `your_api_key_here` or is missing. | Open `.env` and paste your real key from Google AI Studio. |
-| `Invalid or unauthorized API key.` | Key was copied incorrectly, revoked, or has extra spaces. | Verify `GEMINI_API_KEY` in `.env` and generate a new key if needed. |
-| `API quota or rate limit reached (HTTP 429).` | Too many requests sent in a short time or daily limit hit. | Wait a minute and try again, or check your quota in Google AI Studio. |
-| `Google Gemini is currently busy or unavailable (HTTP 503) after 3 attempts.` | Gemini servers are temporarily overloaded. | The app already retried automatically (waiting 2s, then 4s). Wait a minute and try again. |
-| `Network error: Could not connect to the Gemini API.` | No internet connection, VPN/firewall issue, or DNS error. | Check your internet connection and retry. |
-| `ModuleNotFoundError: No module named 'google'` or `'dotenv'` | Dependencies are not installed in the active Python environment. | Activate your virtual environment and run `pip install -r requirements.txt`. |
-| `Topic cannot be empty.` | You pressed Enter without typing a topic. | Enter a short description/topic, or type `quit` to exit. |
+| **1. Caption** | `1` or `caption` | Prompts for a topic and tone (`1`–`3`), then generates 3 unique labeled Instagram captions. |
+| **2. Tweet** | `2` or `tweet` | Prompts for a topic and generates 1 concise tweet (max 280 chars) guided by few-shot examples. |
+| **3. Blog outline** | `3` or `blog outline` | Prompts for a topic and generates 1 title plus 4–6 numbered headings with one-line descriptions. |
+| **4. View history** | `4` or `history` | Prints all saved entries with content type, topic, optional tone/instruction, and timestamp. |
+| **5. Quit** | `5` or `quit` | Saves current entries to `history.json` and exits cleanly without making another API call. |
 
-## GitHub Upload Instructions
+---
 
-Before pushing to GitHub, verify that `.env` is ignored so your secret key is never uploaded.
+## GitHub Security Note
 
-1. Initialize a Git repository inside `AI-Caption-Generator`:
+**Never commit or push your actual Gemini API key to GitHub.**
 
-```bash
-git init
-```
-
-2. Check which files will be staged (confirm `.env` is **not** listed):
-
-```bash
-git status
-```
-
-3. Stage and commit the files:
-
-```bash
-git add .
-git commit -m "Initial commit: AI Social Media Caption Generator"
-```
-
-4. Create a new empty repository on [GitHub](https://github.com/new) named `AI-Caption-Generator`.
-
-5. Link your local repository and push it to GitHub (replace `<your-username>` with your GitHub username):
-
-```bash
-git branch -M main
-git remote add origin https://github.com/<your-username>/AI-Caption-Generator.git
-git push -u origin main
-```
-
+- Store your real key **only** inside your local `.env` file.
+- `.gitignore` already excludes `.env`, `.venv/`, `__pycache__/`, and `*.pyc`.
+- Only commit **`.env.example`** (with a placeholder value, never a real key) so other users know which variable to configure.
+- `main.py` reads `GEMINI_API_KEY` from environment variables via `python-dotenv` and never hardcodes, logs, or prints it.
+- Before committing, check `git status` in PowerShell to confirm `.env` is **not** listed:
+  ```powershell
+  git status
+  ```
+- If you ever accidentally expose or commit a real API key, **revoke it immediately** in [Google AI Studio](https://aistudio.google.com/) and create a new key.
+- *(Optional)* If you do not want to share your personal generated outputs, consider adding `history.json` to `.gitignore` as well before pushing to a public repository.
